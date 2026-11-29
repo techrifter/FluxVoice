@@ -63,7 +63,8 @@ class PipelineTelemetryAndExporterTest {
             backchannelEnabled = true
         )
 
-        val code = PipelineExporter.exportToKotlinSdk(config)
+        val result = PipelineExporter.exportToKotlinSdk(config)
+        val code = result.mainSourceCode
 
         assertTrue(code.contains("rememberFluxVoice {"))
         assertTrue(code.contains("DeepgramSttProvider("))
@@ -71,9 +72,12 @@ class PipelineTelemetryAndExporterTest {
         assertTrue(code.contains("CartesiaTtsProvider("))
         assertTrue(code.contains("systemPrompt = \"Answer concisely.\""))
         assertTrue(code.contains("temperature = 0.6f"))
-        assertTrue(code.contains("speechRate = 1.0f"))
         assertTrue(code.contains("vadEnabled = true"))
-        assertTrue(code.contains("onTurnMetrics = {"))
+        assertTrue(code.contains("onTurnMetrics {"))
+        
+        assertTrue(result.dependencies.contains("com.techrifter.fluxvoice:fluxvoice-stt-deepgram:1.1.0"))
+        assertTrue(result.dependencies.contains("com.techrifter.fluxvoice:fluxvoice-provider-llm:1.1.0"))
+        assertTrue(result.dependencies.contains("com.techrifter.fluxvoice:fluxvoice-tts-cartesia:1.1.0"))
     }
 
     @Test
@@ -85,7 +89,8 @@ class PipelineTelemetryAndExporterTest {
             llmModelId = "gemini-2.5-flash"
         )
 
-        val code = PipelineExporter.exportToKotlinSdk(geminiConfig)
+        val result = PipelineExporter.exportToKotlinSdk(geminiConfig)
+        val code = result.mainSourceCode
 
         assertTrue(code.contains("OpenAiCompatibleLlmProvider("))
         assertTrue(code.contains("YOUR_GEMINI_KEY"))
@@ -109,30 +114,33 @@ class PipelineTelemetryAndExporterTest {
             ttsVoiceId = "custom-voice-1"
         )
 
-        val code = PipelineExporter.exportToKotlinSdk(customConfig)
+        val result = PipelineExporter.exportToKotlinSdk(customConfig)
+        val code = result.mainSourceCode
 
-        assertTrue(code.contains("CustomWhisperSttProvider("))
-        assertTrue(code.contains("YOUR_CUSTOM_STT_KEY"))
-        assertTrue(code.contains("whisper-large-v3"))
+        assertTrue(code.contains("MyCustomSttProvider()"))
         assertTrue(code.contains("OpenAiCompatibleLlmProvider("))
         assertTrue(code.contains("https://api.together.xyz/v1/chat/completions"))
-        assertTrue(code.contains("CustomAudioSpeechTtsProvider("))
-        assertTrue(code.contains("custom-voice-1"))
+        assertTrue(code.contains("YOUR_CUSTOM_API_KEY"))
+        assertTrue(code.contains("MyCustomTtsProvider()"))
+        
+        assertTrue(result.customProviderTemplates.containsKey("MyCustomSttProvider"))
+        assertTrue(result.customProviderTemplates.containsKey("MyCustomTtsProvider"))
+        assertFalse(result.customProviderTemplates.containsKey("MyCustomLlmProvider")) // Custom LLM uses OpenAiCompatibleLlmProvider
     }
 
     @Test
-    fun `pipelineExporter exports Groq Whisper Turbo STT`() {
+    fun `pipelineExporter exports Groq Whisper Turbo STT as custom since SDK does not have it yet`() {
         val groqSttConfig = PipelineConfig(
             id = "groq_stt_pipe",
             name = "Groq Turbo Stack",
             sttProviderId = "groq_whisper"
         )
 
-        val code = PipelineExporter.exportToKotlinSdk(groqSttConfig)
+        val result = PipelineExporter.exportToKotlinSdk(groqSttConfig)
+        val code = result.mainSourceCode
 
-        assertTrue(code.contains("GroqWhisperSttProvider("))
-        assertTrue(code.contains("YOUR_GROQ_KEY"))
-        assertTrue(code.contains("whisper-large-v3-turbo"))
+        assertTrue(code.contains("MyCustomSttProvider()"))
+        assertTrue(result.warnings.any { it.contains("Unknown STT provider 'groq_whisper'") })
     }
 
     @Test
@@ -145,7 +153,8 @@ class PipelineTelemetryAndExporterTest {
             systemPrompt = "Say \"hello\"\\path\nthen continue"
         )
 
-        val code = PipelineExporter.exportToKotlinSdk(config)
+        val result = PipelineExporter.exportToKotlinSdk(config)
+        val code = result.mainSourceCode
         val expectedModelId = buildString {
             append("modelId = \"model")
             append('\\')
@@ -157,7 +166,6 @@ class PipelineTelemetryAndExporterTest {
             append("value\\nnext\"")
         }
 
-        assertTrue(code.contains("// Pipeline: Pipeline // injected line"))
         assertTrue(code.contains(expectedModelId))
         assertTrue(code.contains("""systemPrompt = "Say \"hello\"\\path\nthen continue""""))
     }

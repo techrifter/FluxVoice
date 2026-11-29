@@ -97,6 +97,10 @@ import com.techrifter.fluxvoice.domain.model.AppLanguage
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -930,6 +934,35 @@ fun PipelineStudioScreen(
 
     // Modal Sheet for Exported SDK Code
     uiState.exportedSdkCode?.let { code ->
+        val tabs = remember(code) {
+            val list = mutableListOf<Pair<String, String>>()
+            list.add("Pipeline" to code.mainSourceCode)
+            if (code.dependencies.isNotEmpty()) {
+                list.add("Dependencies" to code.dependencies.joinToString("\n") { "implementation(\"$it\")" })
+            }
+            if (code.imports.isNotEmpty()) {
+                list.add("Imports" to code.imports.joinToString("\n") { "import $it" })
+            }
+            if (code.customProviderTemplates.isNotEmpty()) {
+                list.add("Templates" to code.customProviderTemplates.values.joinToString("\n\n"))
+            }
+            val infoText = buildString {
+                if (code.setupInstructions.isNotBlank()) {
+                    append(code.setupInstructions).append("\n\n")
+                }
+                if (code.warnings.isNotEmpty()) {
+                    append("WARNINGS:\n")
+                    code.warnings.forEach { append("⚠️ $it\n") }
+                }
+            }.trim()
+            if (infoText.isNotEmpty()) {
+                list.add("Info" to infoText)
+            }
+            list
+        }
+        var selectedTabIndex by remember { mutableStateOf(0) }
+        if (selectedTabIndex >= tabs.size) selectedTabIndex = 0
+
         ModalBottomSheet(
             onDismissRequest = viewModel::dismissSdkCode,
             containerColor = ObsidianSurface,
@@ -972,14 +1005,35 @@ fun PipelineStudioScreen(
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("FluxVoice SDK Code", code)
+                        val clip = ClipData.newPlainText("FluxVoice SDK Code", tabs[selectedTabIndex].second)
                         clipboard?.setPrimaryClip(clip)
-                        Toast.makeText(context, "Copied Kotlin SDK code to clipboard", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Copied ${tabs[selectedTabIndex].first} to clipboard", Toast.LENGTH_SHORT).show()
                     }) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = TextPureWhite)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
+
+                ScrollableTabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = Color.Transparent,
+                    contentColor = TextPureWhite,
+                    edgePadding = 0.dp,
+                    divider = { HorizontalDivider(color = HairlineBorder) }
+                ) {
+                    tabs.forEachIndexed { index, (title, _) ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            text = { Text(title, fontSize = 13.sp) },
+                            unselectedContentColor = TextSlateMuted,
+                            selectedContentColor = TextPureWhite
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -989,7 +1043,7 @@ fun PipelineStudioScreen(
                     border = BorderStroke(1.dp, HairlineBorder)
                 ) {
                     Text(
-                        text = code,
+                        text = tabs[selectedTabIndex].second,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         color = TextPureWhite,

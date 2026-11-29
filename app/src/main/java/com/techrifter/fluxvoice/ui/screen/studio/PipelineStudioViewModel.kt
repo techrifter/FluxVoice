@@ -9,6 +9,7 @@ import com.techrifter.fluxvoice.data.remote.provider.openrouter.OpenRouterModelS
 import com.techrifter.fluxvoice.data.security.KeyVault
 import com.techrifter.fluxvoice.domain.model.AppLanguage
 import com.techrifter.fluxvoice.domain.model.PipelineConfig
+import com.techrifter.fluxvoice.domain.pipeline.PipelineExportResult
 import com.techrifter.fluxvoice.domain.pipeline.PipelineExporter
 import com.techrifter.fluxvoice.domain.pipeline.PipelineSessionManager
 import com.techrifter.fluxvoice.domain.repository.PipelineRepository
@@ -56,7 +57,7 @@ data class PipelineStudioUiState(
     val vadSensitivity: Int = 850,
     val backchannelEnabled: Boolean = true,
 
-    val exportedSdkCode: String? = null,
+    val exportedSdkCode: PipelineExportResult? = null,
     val isSaved: Boolean = false
 )
 
