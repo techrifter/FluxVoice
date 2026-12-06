@@ -521,3 +521,11 @@ git clone https://github.com/techrifter/fluxvoice.git
 ## 📄 License
 
 FluxVoice is open-source software licensed under the [Apache License, Version 2.0](LICENSE.md).
+
+---
+
+## Google Play Store
+
+Explore, mix, and match speech and language models with FluxVoice:
+
+[![Get it on Google Play](https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg)](https://play.google.com/store/apps/details?id=com.techrifter.fluxvoice)

@@ -35,7 +35,7 @@ val FluxCyanGlow          = Color(0x3300B4D8)
 
 // ── Primary Brand Gradients ──────────────────────────────────────────────────
 val FluxGradient = Brush.horizontalGradient(
-    listOf(FluxFuchsia, FluxRose, Color(0xFFFB7185))
+    listOf(FluxViolet, FluxFuchsia, FluxRose, FluxSunsetOrange, FluxAmber)
 )
 
 val FluxFullSpectrum = Brush.linearGradient(
